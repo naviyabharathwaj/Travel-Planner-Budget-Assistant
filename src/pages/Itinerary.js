@@ -14,7 +14,6 @@ const Itinerary = () => {
 
   const [form, setForm] = useState({ time: '', activity: '', cost: '' });
 
-  // Reset logic to clear storage and start fresh
   const handleRestart = () => {
     if (window.confirm("Start fresh? This deletes all activities.")) {
       localStorage.removeItem('voyara_itinerary');
@@ -32,6 +31,45 @@ const Itinerary = () => {
     setForm({ time: '', activity: '', cost: '' });
   };
 
+  const getTotalItineraryCost = () => {
+    let total = 0;
+    for (let day = 1; day <= trip.days; day++) {
+      const dayActivities = itineraryData[`day${day}`] || [];
+      total += dayActivities.reduce((sum, act) => sum + (parseFloat(act.cost) || 0), 0);
+    }
+    return total;
+  };
+
+  const saveItinerary = () => {
+    const totalCost = getTotalItineraryCost();
+    const itineraryPayload = {
+      itinerary: itineraryData,
+      totalCost: totalCost,
+      destination: trip.to,
+      days: trip.days,
+      savedDate: new Date().toLocaleDateString()
+    };
+    localStorage.setItem('voyara_itinerary_saved', JSON.stringify(itineraryPayload));
+    
+    const budgetData = JSON.parse(localStorage.getItem('voyara_budget_simple')) || {};
+    budgetData.itineraryCost = totalCost;
+    localStorage.setItem('voyara_budget_simple', JSON.stringify(budgetData));
+    
+    alert(`Itinerary saved successfully! Total cost: ₹${totalCost}`);
+  };
+
+  const loadItinerary = () => {
+    const saved = localStorage.getItem('voyara_itinerary_saved');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      setItineraryData(parsed.itinerary);
+      localStorage.setItem('voyara_itinerary', JSON.stringify(parsed.itinerary));
+      alert(`Itinerary loaded! Destination: ${parsed.destination}, Days: ${parsed.days}`);
+    } else {
+      alert('No saved itinerary found.');
+    }
+  };
+
   if (showSummary) return <SummaryPage itineraryData={itineraryData} trip={trip} onBack={() => setShowSummary(false)} />;
 
   return (
@@ -41,7 +79,10 @@ const Itinerary = () => {
         <div className="top-bar">
           <button onClick={handleRestart} className="btn-text-only">Restart Trip</button>
           <h1>{trip.to} Itinerary</h1>
-          <div style={{width: '80px'}}></div>
+          <div className="itinerary-actions">
+            <button onClick={saveItinerary} className="btn-save">Save</button>
+            <button onClick={loadItinerary} className="btn-load">Load</button>
+          </div>
         </div>
 
         <div className="day-nav">
@@ -53,7 +94,6 @@ const Itinerary = () => {
         </div>
 
         <div className="main-white-box">
-          {/* Left Column: Itinerary Display */}
           <div className="side list-side">
             <div className="side-header">
               <h2>Day {activeDay}</h2>
@@ -77,7 +117,6 @@ const Itinerary = () => {
             </div>
           </div>
 
-          {/* Right Column: Input Form */}
           <div className="side form-side">
             <h3>Add Activity</h3>
             <form onSubmit={addActivity}>

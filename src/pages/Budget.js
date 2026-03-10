@@ -19,6 +19,8 @@ const Budget = () => {
   });
   const loadBudget = () => {
     const saved = localStorage.getItem('voyara_budget_simple');
+    const savedItinerary = localStorage.getItem('voyara_itinerary_saved');
+    
     if (saved) {
       const parsed = JSON.parse(saved);
       setBudgetData({
@@ -31,7 +33,14 @@ const Budget = () => {
         expenses: parsed?.expenses || [],
         itineraryCost: parsed?.itineraryCost || 0
       });
-      alert('Budget data loaded successfully!');
+      
+      if (savedItinerary) {
+        const itineraryData = JSON.parse(savedItinerary);
+        localStorage.setItem('voyara_itinerary', JSON.stringify(itineraryData.itinerary));
+      }
+      
+      const itineraryMsg = savedItinerary ? ' and itinerary data' : '';
+      alert(`Budget data${itineraryMsg} loaded successfully!`);
     } else {
       alert('No saved budget data found.');
     }
@@ -93,7 +102,6 @@ const Budget = () => {
     for (let i = 0; i < budgetData.expenses.length; i++) {
       total += budgetData.expenses[i].amount;
     }
-    // Include itinerary activity costs from itinerary page
     total += budgetData.itineraryCost || 0;
     return total;
   };
